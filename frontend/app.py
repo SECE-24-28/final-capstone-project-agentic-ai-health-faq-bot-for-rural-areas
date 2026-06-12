@@ -1,8 +1,8 @@
-# DEBUG CHANGE FOR GIT TEST
 import streamlit as st
 from voice import speech_to_text
+from translator import translate_to_english
 
-st.set_page_config(page_title="Health Bot", layout="wide")
+st.set_page_config(page_title="AI Health Bot", layout="wide")
 
 st.title("🏥 Agentic AI Health FAQ Bot")
 
@@ -13,24 +13,26 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 # -----------------------------
-# SMART MOCK RESPONSE (FRONTEND ONLY)
+# PLACEHOLDER BACKEND
 # -----------------------------
 def get_bot_response(user_input):
-    text = user_input.lower()
+    return "🔄 Backend AI processing will be integrated soon..."
 
-    # simple emergency detection
-    if "chest pain" in text or "difficulty breathing" in text:
-        return "⚠ Emergency detected. Please seek immediate medical attention."
+# -----------------------------
+# SIDEBAR
+# -----------------------------
+st.sidebar.title("Settings")
+language = st.sidebar.selectbox(
+    "Preferred Language",
+    ["English", "Tamil"]
+)
 
-    # basic FAQ simulation (frontend demo only)
-    if "fever" in text:
-        return "Fever is a temporary rise in body temperature usually due to infection. Stay hydrated and rest."
-
-    if "headache" in text:
-        return "Headache may be caused by stress, dehydration, or lack of sleep."
-
-    # default fallback (backend placeholder)
-    return "🔄 Sending request to AI backend (Gemini + RAG)..."
+# -----------------------------
+# DISPLAY CHAT HISTORY
+# -----------------------------
+for role, text in st.session_state.messages:
+    with st.chat_message(role):
+        st.write(text)
 
 # -----------------------------
 # VOICE INPUT
@@ -38,40 +40,35 @@ def get_bot_response(user_input):
 if st.button("🎤 Speak"):
     spoken_text = speech_to_text()
 
-    st.session_state.messages.append(("user", spoken_text))
+    if spoken_text:
+        translated_text = translate_to_english(spoken_text)
 
-    with st.chat_message("user"):
-        st.write(spoken_text)
+        st.session_state.messages.append(
+            ("user", spoken_text)
+        )
 
-    bot_reply = get_bot_response(spoken_text)
-
-    st.session_state.messages.append(("assistant", bot_reply))
-
-    with st.chat_message("assistant"):
-        st.write(bot_reply)
-
-# -----------------------------
-# CHAT HISTORY DISPLAY
-# -----------------------------
-for role, text in st.session_state.messages:
-    with st.chat_message(role):
-        st.write(text)
+        st.session_state.messages.append(
+            ("assistant",
+             f"Detected Input (English): {translated_text}")
+        )
 
 # -----------------------------
-# TEXT INPUT
+# CHAT INPUT
 # -----------------------------
 user_input = st.chat_input("Ask your health question...")
 
 if user_input:
-    st.session_state.messages.append(("user", user_input))
 
-    with st.chat_message("user"):
-        st.write(user_input)
+    st.session_state.messages.append(
+        ("user", user_input)
+    )
 
-    bot_reply = get_bot_response(user_input)
+    translated_text = translate_to_english(user_input)
 
-    st.session_state.messages.append(("assistant", bot_reply))
+    bot_reply = get_bot_response(translated_text)
 
-    with st.chat_message("assistant"):
-        st.write(bot_reply)
-print("Git test change")
+    st.session_state.messages.append(
+        ("assistant", bot_reply)
+    )
+
+    st.rerun()
